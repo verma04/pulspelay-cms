@@ -14,11 +14,22 @@ import sendGridEmail from "../../util/sendGridEmail";
 
 const slugify = require("slugify");
 const moment = require("moment");
+require("dotenv").config();
 const AWS = require("aws-sdk");
-const s3 = new AWS.S3({
-  endpoint: process.env.DO_SPACES_ENDPOINT || "sgp1.digitaloceanspaces.com",
-  accessKeyId: process.env.DO_SPACES_KEY || "",
-  secretAccessKey: process.env.DO_SPACES_SECRET || "",
+
+const getS3 = () =>
+  new AWS.S3({
+    endpoint: process.env.DO_SPACES_ENDPOINT || "sgp1.digitaloceanspaces.com",
+    accessKeyId: process.env.DO_SPACES_KEY || "",
+    secretAccessKey: process.env.DO_SPACES_SECRET || "",
+  });
+
+const s3 = new Proxy({} as any, {
+  get(target, prop) {
+    const client = getS3();
+    const val = (client as any)[prop];
+    return typeof val === "function" ? val.bind(client) : val;
+  },
 });
 const careerFormResolvers = {
   Query: {

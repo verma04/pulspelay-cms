@@ -1,10 +1,10 @@
 /* eslint-disable no-console */
+import "dotenv/config";
 const { ApolloServer, PubSub } = require("apollo-server-express");
 const mongoose = require("mongoose");
 const express = require("express");
 const bodyParser = require("body-parser");
 import connectDB from "./db/db";
-import * as dotenv from "dotenv";
 import { FaceModel } from "./models/Face";
 import moment from "moment";
 import { LoginSession } from "./models/LoginSession";
@@ -34,7 +34,6 @@ const {
 const PORT = process.env.port || 4000;
 const path = require("path");
 const directoryToServe = "client";
-dotenv.config();
 const app = express();
 app.use(bodyParser.json({ limit: "50mb" }));
 app.use("/assert", express.static(path.join(__dirname, "..", "public")));

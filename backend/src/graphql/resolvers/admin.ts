@@ -23,6 +23,7 @@ const { UserInputError } = require("apollo-server");
 const { User } = require("../../models/User");
 const checkAuth = require("../../util/checkAuth");
 
+require("dotenv").config();
 const AWS = require("aws-sdk");
 const { Image } = require("../../models/Image");
 const moment = require("moment");
@@ -36,10 +37,20 @@ function generateToken(user: any) {
     { expiresIn: "1555555555555555555555555555555555555555555555555555h" },
   );
 }
-const s3 = new AWS.S3({
-  endpoint: process.env.DO_SPACES_ENDPOINT || "sgp1.digitaloceanspaces.com",
-  accessKeyId: process.env.DO_SPACES_KEY || "",
-  secretAccessKey: process.env.DO_SPACES_SECRET || "",
+
+const getS3 = () =>
+  new AWS.S3({
+    endpoint: process.env.DO_SPACES_ENDPOINT || "sgp1.digitaloceanspaces.com",
+    accessKeyId: process.env.DO_SPACES_KEY || "",
+    secretAccessKey: process.env.DO_SPACES_SECRET || "",
+  });
+
+const s3 = new Proxy({} as any, {
+  get(target, prop) {
+    const client = getS3();
+    const val = (client as any)[prop];
+    return typeof val === "function" ? val.bind(client) : val;
+  },
 });
 const adminResolvers = {
   Query: {
@@ -486,7 +497,8 @@ const adminResolvers = {
         const set = await images.save();
         return set;
       } catch (error) {
-        console.warn(error);
+        console.error("singleUpload error:", error);
+        throw error;
       }
     },
 
@@ -521,10 +533,9 @@ const adminResolvers = {
         };
 
         return data;
-
-        return data;
       } catch (error) {
-        console.warn(error);
+        console.error("pdfUpload error:", error);
+        throw error;
       }
     },
 
@@ -558,7 +569,8 @@ const adminResolvers = {
 
         return data;
       } catch (error) {
-        console.warn(error);
+        console.error("videoUpload error:", error);
+        throw error;
       }
     },
 
@@ -588,7 +600,8 @@ const adminResolvers = {
 
         return data;
       } catch (error) {
-        console.warn(error);
+        console.error("editorUpload error:", error);
+        throw error;
       }
     },
   },
