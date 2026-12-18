@@ -1,6 +1,17 @@
 /* eslint-disable no-console */
 import "dotenv/config";
 const { ApolloServer, PubSub } = require("apollo-server-express");
+const {
+  ApolloServerPluginLandingPageDisabled,
+  ApolloServerPluginLandingPageLocalDefault,
+} = require("apollo-server-core");
+import {
+  createGraphqlCorsOptions,
+  createGraphqlProductionGuard,
+  getAllowedIps,
+  getAllowedOrigins,
+  parseTrustProxy,
+} from "./util/graphqlSecurity";
 const mongoose = require("mongoose");
 const express = require("express");
 const bodyParser = require("body-parser");
@@ -31,10 +42,15 @@ const {
   graphqlUploadExpress, // A Koa implementation is also exported.
 } = require("graphql-upload");
 
+const isProduction = process.env.NODE_ENV === "production";
+const allowedIps = getAllowedIps();
+const allowedOrigins = getAllowedOrigins();
+
 const PORT = process.env.port || 4000;
 const path = require("path");
 const directoryToServe = "client";
 const app = express();
+app.set("trust proxy", parseTrustProxy(process.env.TRUST_PROXY));
 app.use(bodyParser.json({ limit: "50mb" }));
 app.use("/assert", express.static(path.join(__dirname, "..", "public")));
 app.use(
@@ -49,6 +65,12 @@ app.use("./", express.static(path.join(__dirname, ".", directoryToServe)));
 // This middleware should be added before calling `applyMiddleware`.
 app.use(graphqlUploadExpress());
 
+// Restrict /graphql in production: block Playground/GET and enforce IP/Origin allowlists
+app.use(
+  "/graphql",
+  createGraphqlProductionGuard(isProduction, allowedIps, allowedOrigins)
+);
+
 async function startServer() {
   const server = new ApolloServer({
     typeDefs: [
@@ -61,14 +83,22 @@ async function startServer() {
       productDefs,
     ],
     resolvers,
-    cors: {
-      origin: true,
-    },
+    introspection: !isProduction,
+    debug: !isProduction,
+    cache: "bounded",
+    plugins: [
+      isProduction
+        ? ApolloServerPluginLandingPageDisabled()
+        : ApolloServerPluginLandingPageLocalDefault(),
+    ],
     context: ({ req }: any) => ({ req }),
   });
   await server.start();
 
-  server.applyMiddleware({ app });
+  server.applyMiddleware({
+    app,
+    cors: createGraphqlCorsOptions(isProduction, allowedIps, allowedOrigins),
+  });
 }
 startServer();
 
