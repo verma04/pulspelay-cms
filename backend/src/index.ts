@@ -10,6 +10,7 @@ import {
   createGraphqlProductionGuard,
   getAllowedIps,
   getAllowedOrigins,
+  isProductionEnv,
   parseTrustProxy,
 } from "./util/graphqlSecurity";
 const mongoose = require("mongoose");
@@ -42,7 +43,7 @@ const {
   graphqlUploadExpress, // A Koa implementation is also exported.
 } = require("graphql-upload");
 
-const isProduction = process.env.NODE_ENV === "production";
+const isProduction = isProductionEnv();
 const allowedIps = getAllowedIps();
 const allowedOrigins = getAllowedOrigins();
 
@@ -105,6 +106,13 @@ startServer();
 connectDB();
 app.listen(4001, function () {
   console.log(`Server ready at 4001`);
+  console.log(
+    `GraphQL mode: ${
+      isProduction
+        ? "production (Studio/Playground & introspection disabled)"
+        : "development (Studio/Playground enabled)"
+    }`
+  );
   console.log(moment());
 });
 

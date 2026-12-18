@@ -33,6 +33,19 @@ const PRIVATE_PROXY_PREFIXES = [
   "172.31.",
 ];
 
+export function isProductionEnv(
+  env: NodeJS.ProcessEnv = process.env
+): boolean {
+  if (env.NODE_ENV) {
+    return env.NODE_ENV.trim().toLowerCase() !== "development";
+  }
+  if (env.ENABLE_GRAPHQL_PLAYGROUND === "true") {
+    return false;
+  }
+  // Fail closed: if NODE_ENV is unset on the server, keep Studio/Playground blocked
+  return true;
+}
+
 export function normalizeIp(ip?: string): string {
   if (!ip) return "";
   const trimmed = ip.trim();
